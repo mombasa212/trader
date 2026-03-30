@@ -1,0 +1,25 @@
+{
+  "name": "rl-deriv-trading-bot",
+  "version": "1.0.0",
+  "description": "Autonomous RL-powered trading bot for Deriv synthetic indices",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node tests/demo.js",
+    "backtest": "node tests/runBacktest.js",
+    "verify": "node verify.js"
+  },
+  "keywords": [
+    "trading-bot",
+    "deriv",
+    "reinforcement-learning",
+    "synthetic-indices",
+    "automated-trading"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "ws": "^8.20.0"
+  }
+}
