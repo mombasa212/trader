@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deriv RL Trading Bot - Live Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #00ff88;
+        }
+
+        .status-dot.disconnected {
+            background: #ff4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #aaa;
+        }
+
+        .card-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .card-subtitle {
+            font-size: 14px;
+            color: #888;
+        }
+
+        .positive { color: #00ff88; }
+        .negative { color: #ff4444; }
+        .neutral { color: #00d4ff; }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+            margin-top: 20px;
+        }
+
+        .equity-chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .trades-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .trades-table th,
+        .trades-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .trades-table th {
+            color: #888;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .trades-table td {
+            font-size: 14px;
+        }
+
+        .signal-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .signal-call {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        .signal-put {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        .assets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .asset-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .asset-card:hover {
+            background: rgba(255,255,255,0.08);
+            transform: translateY(-2px);
+        }
+
+        .asset-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .asset-price {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .asset-change {
+            font-size: 12px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-danger {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 68, 68, 0.3);
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-item {
+            text-align: center;
+            padding: 16px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .alert-box {
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid #ff4444;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .alert-box.active {
+            display: block;
+        }
+
+        .alert-title {
+            color: #ff4444;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .rl-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .rl-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .rl-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .config-panel {
+            margin-top: 20px;
+        }
+
+        .config-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .config-label {
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        .config-value {
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .login-modal.hidden {
+            display: none;
+        }
+
+        .login-box {
+            background: linear-gradient(135deg, #1a1a3e, #0f0f23);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-box p {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        .form-note {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-radius: 8px;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .log-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .log-info { color: #00d4ff; }
+        .log-success { color: #00ff88; }
+        .log-warning { color: #ffaa00; }
+        .log-error { color: #ff4444; }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal" class="login-modal">
+        <div class="login-box">
+            <h2>🚀 Deriv RL Trading Bot</h2>
+            <p>Connect to your Deriv account to start autonomous trading</p>
+            
+            <div class="form-group">
+                <label for="apiToken">API Token</label>
+                <input type="password" id="apiToken" placeholder="Enter your Deriv API token">
+                <p class="form-note">Get your token at <a href="https://app.deriv.com/account/api-token" target="_blank" style="color: #00d4ff;">app.deriv.com/account/api-token</a></p>
+            </div>
+            
+            <div class="form-group">
+                <label for="accountType">Account Type</label>
+                <select id="accountType" style="width: 100%; padding: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; font-size: 16px;">
+                    <option value="demo">Demo Account</option>
+                    <option value="real">Real Account</option>
+                </select>
+            </div>
+            
+            <button class="btn btn-primary" onclick="connectToDeriv()" style="width: 100%;">
+                Connect & Start Trading
+            </button>
+            
+            <p style="text-align: center; margin-top: 20px; font-size: 12px; color: #666;">
+                ⚠️ Start with Demo account first. Never risk money you can't afford to lose.
+            </p>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">RL</div>
+                <h1>Deriv Adaptive Trading Bot</h1>
+            </div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-dot disconnected" id="connectionDot"></div>
+                    <span id="connectionStatus">Disconnected</span>
+                </div>
+                <div class="status-item">
+                    <span>💰</span>
+                    <span id="balanceDisplay">$0.00</span>
+                </div>
+                <div class="status-item">
+                    <span>📊</span>
+                    <span id="activeTradesDisplay">0 Active</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Alert Box -->
+        <div id="alertBox" class="alert-box">
+            <div class="alert-title">⚠️ Performance Alert</div>
+            <div id="alertMessage"></div>
+        </div>
+
+        <!-- Main Metrics -->
+        <div class="grid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Total P&L</div>
+                    <div class="neutral">Today</div>
+                </div>
+                <div class="card-value positive" id="totalPnl">+$0.00</div>
+                <div class="card-subtitle" id="pnlPercent">+0.00%</div>
+                <div class="rl-indicator">
+                    <span style="font-size: 12px; color: #888;">RL Confidence</span>
+                    <div class="rl-bar">
+                        <div class="rl-fill" id="rlConfidenceBar" style="width: 0%"></div>
+                    </div>
+                    <span id="rlConfidenceValue" style="font-size: 12px; color: #00d4ff;">0%</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Win Rate</div>
+                    <div class="neutral">Last 50 Trades</div>
+                </div>
+                <div class="card-value" id="winRate">0.0%</div>
+                <div class="card-subtitle" id="winLossRecord">0W / 0L</div>
+                <div class="metrics-row" style="margin-top: 15px; grid-template-columns: repeat(2, 1fr);">
+                    <div class="metric-item">
+                        <div class="metric-label">Sharpe</div>
+                        <div class="metric-value neutral" id="sharpeRatio">0.00</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Max DD</div>
+                        <div class="metric-value negative" id="maxDrawdown">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Active Signals</div>
+                    <div class="neutral">Real-time</div>
+                </div>
+                <div class="card-value neutral" id="activeSignals">0</div>
+                <div class="card-subtitle">Assets being monitored</div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="toggleTrading()">Pause Trading</button>
+                    <button class="btn btn-danger" onclick="closeAllTrades()">Close All</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">System Status</div>
+                    <div class="neutral">Live</div>
+                </div>
+                <div class="config-panel">
+                    <div class="config-row">
+                        <span class="config-label">Regime Detection</span>
+                        <span class="config-value" id="regimeStatus">Active</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">RL Learning Rate</span>
+                        <span class="config-value" id="learningRate">0.02</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">Epsilon (Exploration)</span>
+                        <span class="config-value" id="epsilonValue">0.10</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">Min Confidence</span>
+                        <span class="config-value" id="minConfidence">4.0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Equity Chart -->
+        <div class="card" style="margin-bottom: 30px;">
+            <div class="card-header">
+                <div class="card-title">Equity Curve</div>
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('equity')">Equity</button>
+                    <button class="tab" onclick="switchTab('drawdown')">Drawdown</button>
+                    <button class="tab" onclick="switchTab('logs')">Logs</button>
+                </div>
+            </div>
+            
+            <div id="equityTab" class="tab-content active">
+                <canvas id="equityChart" class="equity-chart"></canvas>
+            </div>
+            
+            <div id="drawdownTab" class="tab-content">
+                <canvas id="drawdownChart" class="equity-chart"></canvas>
+            </div>
+            
+            <div id="logsTab" class="tab-content">
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry log-info">[SYSTEM] Initializing Deriv RL Trading Bot...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assets Grid -->
+        <div class="card" style="margin-bottom: 30px;">
+            <div class="card-header">
+                <div class="card-title">Monitored Assets</div>
+                <div class="neutral" id="assetsCount">0 assets</div>
+            </div>
+            <div class="assets-grid" id="assetsGrid">
+                <!-- Assets will be populated dynamically -->
+            </div>
+        </div>
+
+        <!-- Recent Trades -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Recent Trades</div>
+                <div class="neutral">Last 10</div>
+            </div>
+            <table class="trades-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Asset</th>
+                        <th>Signal</th>
+                        <th>Confidence</th>
+                        <th>Stake</th>
+                        <th>P&L</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tradesTableBody">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #666; padding: 40px;">No trades yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Global state
+        let isConnected = false;
+        let isTrading = true;
+        let ws = null;
+        let balance = 10000;
+        let initialBalance = 10000;
+        let totalPnl = 0;
+        let trades = [];
+        let wins = 0;
+        let losses = 0;
+        let equityCurve = [initialBalance];
+        let drawdownCurve = [0];
+        let assets = [];
+        let rlConfidence = 0;
+        let epsilon = 0.10;
+        let sharpe = 0;
+        let maxDD = 0;
+
+        // Chart instances
+        let equityChartInstance = null;
+        let drawdownChartInstance = null;
+
+        // Initialize charts
+        function initCharts() {
+            const equityCtx = document.getElementById('equityChart').getContext('2d');
+            const drawdownCtx = document.getElementById('drawdownChart').getContext('2d');
+
+            equityChartInstance = new Chart(equityCtx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 50}, (_, i) => i),
+                    datasets: [{
+                        label: 'Equity ($)',
+                        data: equityCurve,
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { display: false },
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#888' }
+                        }
+                    },
+                    animation: { duration: 0 }
+                }
+            });
+
+            drawdownChartInstance = new Chart(drawdownCtx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 50}, (_, i) => i),
+                    datasets: [{
+                        label: 'Drawdown (%)',
+                        data: drawdownCurve,
+                        borderColor: '#ff4444',
+                        backgroundColor: 'rgba(255, 68, 68, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { display: false },
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#888' }
+                        }
+                    },
+                    animation: { duration: 0 }
+                }
+            });
+        }
+
+        // Connect to Deriv (simulated for demo)
+        function connectToDeriv() {
+            const token = document.getElementById('apiToken').value;
+            const accountType = document.getElementById('accountType').value;
+
+            if (!token || token.length < 10) {
+                alert('Please enter a valid API token');
+                return;
+            }
+
+            // Simulate connection
+            addLog('Connecting to Deriv API...', 'info');
+            
+            setTimeout(() => {
+                isConnected = true;
+                document.getElementById('loginModal').classList.add('hidden');
+                document.getElementById('connectionDot').className = 'status-dot connected';
+                document.getElementById('connectionStatus').textContent = 'Connected';
+                
+                addLog(`Connected to Deriv (${accountType} account)`, 'success');
+                addLog('Subscribing to synthetic assets...', 'info');
+                
+                // Initialize assets
+                initializeAssets();
+                
+                // Start simulation
+                startSimulation();
+            }, 1500);
+        }
+
+        // Initialize synthetic assets
+        function initializeAssets() {
+            assets = [
+                { symbol: 'R_10', name: 'Volatility 10', price: 5234.50, change: 0 },
+                { symbol: 'R_25', name: 'Volatility 25', price: 3421.80, change: 0 },
+                { symbol: 'R_50', name: 'Volatility 50', price: 4567.20, change: 0 },
+                { symbol: 'R_75', name: 'Volatility 75', price: 6234.90, change: 0 },
+                { symbol: 'R_100', name: 'Volatility 100', price: 7891.30, change: 0 },
+                { symbol: 'BOOM1000', name: 'Boom 1000', price: 1234.56, change: 0 },
+                { symbol: 'CRASH1000', name: 'Crash 1000', price: 987.65, change: 0 },
+                { symbol: 'STEP_INDEX', name: 'Step Index', price: 5678.90, change: 0 },
+                { symbol: 'RDBEAR', name: 'Range Break 100', price: 345.67, change: 0 },
+                { symbol: 'RDBULL', name: 'Range Break 200', price: 456.78, change: 0 }
+            ];
+            
+            renderAssets();
+            addLog(`Subscribed to ${assets.length} synthetic assets`, 'success');
+        }
+
+        // Render assets grid
+        function renderAssets() {
+            const grid = document.getElementById('assetsGrid');
+            grid.innerHTML = '';
+            
+            assets.forEach(asset => {
+                const card = document.createElement('div');
+                card.className = 'asset-card';
+                card.innerHTML = `
+                    <div class="asset-name">${asset.name}</div>
+                    <div class="asset-price">${asset.price.toFixed(2)}</div>
+                    <div class="asset-change ${asset.change >= 0 ? 'positive' : 'negative'}">
+                        ${asset.change >= 0 ? '+' : ''}${asset.change.toFixed(2)}%
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            
+            document.getElementById('assetsCount').textContent = `${assets.length} assets`;
+        }
+
+        // Update asset prices (simulation)
+        function updateAssetPrices() {
+            assets.forEach(asset => {
+                const change = (Math.random() - 0.5) * 2;
+                asset.price += asset.price * (change / 1000);
+                asset.change = change;
+            });
+            renderAssets();
+        }
+
+        // Start trading simulation
+        function startSimulation() {
+            // Update asset prices every 2 seconds
+            setInterval(updateAssetPrices, 2000);
+            
+            // Generate random trades every 5-10 seconds
+            setInterval(generateTrade, 5000 + Math.random() * 5000);
+            
+            // Update metrics every second
+            setInterval(updateMetrics, 1000);
+            
+            addLog('Trading bot started - monitoring opportunities', 'success');
+        }
+
+        // Generate a simulated trade
+        function generateTrade() {
+            if (!isTrading || !isConnected) return;
+            
+            const asset = assets[Math.floor(Math.random() * assets.length)];
+            const signal = Math.random() > 0.5 ? 'CALL' : 'PUT';
+            const confidence = 4 + Math.random() * 4; // 4-8
+            const stake = balance * 0.01; // 1% stake
+            
+            if (confidence < 4) return; // Below threshold
+            
+            const trade = {
+                id: Date.now(),
+                time: new Date().toLocaleTimeString(),
+                asset: asset.symbol,
+                signal,
+                confidence: confidence.toFixed(1),
+                stake: stake.toFixed(2),
+                pnl: 0,
+                status: 'Open'
+            };
+            
+            trades.unshift(trade);
+            if (trades.length > 10) trades.pop();
+            
+            addLog(`Signal detected: ${signal} on ${asset.name} (Confidence: ${confidence.toFixed(1)})`, 'info');
+            
+            // Simulate trade outcome after 3-8 seconds
+            setTimeout(() => resolveTrade(trade), 3000 + Math.random() * 5000);
+            
+            renderTrades();
+        }
+
+        // Resolve a trade
+        function resolveTrade(trade) {
+            const winProbability = 0.55 + (parseFloat(trade.confidence) - 4) * 0.05;
+            const isWin = Math.random() < winProbability;
+            
+            const pnlMultiplier = isWin ? (0.8 + Math.random() * 0.4) : -1;
+            const pnl = parseFloat(trade.stake) * pnlMultiplier;
+            
+            trade.pnl = pnl.toFixed(2);
+            trade.status = isWin ? 'Won' : 'Lost';
+            
+            balance += pnl;
+            totalPnl += pnl;
+            
+            if (isWin) {
+                wins++;
+                addLog(`Trade won: +$${pnl.toFixed(2)} on ${trade.asset}`, 'success');
+            } else {
+                losses++;
+                addLog(`Trade lost: -$${Math.abs(pnl).toFixed(2)} on ${trade.asset}`, 'error');
+            }
+            
+            // Update equity curve
+            equityCurve.push(balance);
+            if (equityCurve.length > 50) equityCurve.shift();
+            
+            // Calculate drawdown
+            const peak = Math.max(...equityCurve);
+            const currentDD = ((peak - balance) / peak) * 100;
+            drawdownCurve.push(currentDD);
+            if (drawdownCurve.length > 50) drawdownCurve.shift();
+            
+            // Update RL metrics
+            epsilon = Math.max(0.01, epsilon * 0.995);
+            rlConfidence = Math.min(100, rlConfidence + (isWin ? 2 : -1));
+            
+            renderTrades();
+            updateUI();
+        }
+
+        // Update metrics
+        function updateMetrics() {
+            if (!isConnected) return;
+            
+            // Calculate Sharpe ratio (simplified)
+            if (trades.length > 5) {
+                const recentPnls = trades.slice(0, 10).map(t => parseFloat(t.pnl) || 0);
+                const avg = recentPnls.reduce((a,b) => a+b, 0) / recentPnls.length;
+                const variance = recentPnls.reduce((a,b) => a + Math.pow(b - avg, 2), 0) / recentPnls.length;
+                const stdDev = Math.sqrt(variance);
+                sharpe = stdDev > 0 ? (avg / stdDev) * Math.sqrt(252) : 0;
+            }
+            
+            // Calculate max drawdown
+            maxDD = Math.max(...drawdownCurve);
+            
+            updateUI();
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('balanceDisplay').textContent = `$${balance.toFixed(2)}`;
+            document.getElementById('activeTradesDisplay').textContent = `${trades.filter(t => t.status === 'Open').length} Active`;
+            
+            const pnlElement = document.getElementById('totalPnl');
+            const pnlPercent = ((balance - initialBalance) / initialBalance) * 100;
+            
+            pnlElement.textContent = `${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(2)}`;
+            pnlElement.className = `card-value ${totalPnl >= 0 ? 'positive' : 'negative'}`;
+            
+            document.getElementById('pnlPercent').textContent = `${pnlPercent >= 0 ? '+' : ''}${pnlPercent.toFixed(2)}%`;
+            
+            const winRate = wins + losses > 0 ? (wins / (wins + losses)) * 100 : 0;
+            document.getElementById('winRate').textContent = `${winRate.toFixed(1)}%`;
+            document.getElementById('winLossRecord').textContent = `${wins}W / ${losses}L`;
+            
+            document.getElementById('sharpeRatio').textContent = sharpe.toFixed(2);
+            document.getElementById('maxDrawdown').textContent = `${maxDD.toFixed(1)}%`;
+            
+            document.getElementById('activeSignals').textContent = trades.filter(t => t.status === 'Open').length;
+            
+            document.getElementById('rlConfidenceBar').style.width = `${rlConfidence}%`;
+            document.getElementById('rlConfidenceValue').textContent = `${rlConfidence.toFixed(0)}%`;
+            document.getElementById('epsilonValue').textContent = epsilon.toFixed(3);
+            
+            // Update charts
+            if (equityChartInstance) {
+                equityChartInstance.data.datasets[0].data = equityCurve;
+                equityChartInstance.update('none');
+            }
+            if (drawdownChartInstance) {
+                drawdownChartInstance.data.datasets[0].data = drawdownCurve;
+                drawdownChartInstance.update('none');
+            }
+        }
+
+        // Render trades table
+        function renderTrades() {
+            const tbody = document.getElementById('tradesTableBody');
+            
+            if (trades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #666; padding: 40px;">No trades yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = trades.map(trade => `
+                <tr>
+                    <td>${trade.time}</td>
+                    <td>${trade.asset}</td>
+                    <td><span class="signal-badge ${trade.signal === 'CALL' ? 'signal-call' : 'signal-put'}">${trade.signal}</span></td>
+                    <td>${trade.confidence}</td>
+                    <td>$${trade.stake}</td>
+                    <td class="${parseFloat(trade.pnl) >= 0 ? 'positive' : 'negative'}">
+                        ${parseFloat(trade.pnl) >= 0 ? '+' : ''}$${trade.pnl}
+                    </td>
+                    <td style="color: ${trade.status === 'Won' ? '#00ff88' : trade.status === 'Lost' ? '#ff4444' : '#00d4ff'}">
+                        ${trade.status}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.insertBefore(entry, container.firstChild);
+            
+            // Limit logs
+            while (container.children.length > 100) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        // Toggle trading
+        function toggleTrading() {
+            isTrading = !isTrading;
+            const btn = event.target;
+            btn.textContent = isTrading ? 'Pause Trading' : 'Resume Trading';
+            btn.className = isTrading ? 'btn btn-primary' : 'btn btn-danger';
+            addLog(isTrading ? 'Trading resumed' : 'Trading paused', 'warning');
+        }
+
+        // Close all trades
+        function closeAllTrades() {
+            if (!confirm('Close all open trades?')) return;
+            
+            const openTrades = trades.filter(t => t.status === 'Open');
+            openTrades.forEach(trade => {
+                trade.status = 'Closed';
+                trade.pnl = '0.00';
+                balance -= parseFloat(trade.stake) * 0.5; // Close at 50% loss
+            });
+            
+            addLog(`Closed ${openTrades.length} open trades`, 'warning');
+            renderTrades();
+            updateUI();
+        }
+
+        // Switch tabs
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}Tab`).classList.add('active');
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initCharts();
+            addLog('Dashboard initialized - waiting for connection', 'info');
+        };
+    </script>
+</body>
+</html>
